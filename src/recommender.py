@@ -48,14 +48,17 @@ class ContentRecommender:
     def _related(self, a: int, b: int) -> bool:
         return any(_same_franchise(x, y) for x in self._titles[a] if x for y in self._titles[b])
 
+    def _similarity(self, i: int, **kwargs) -> np.ndarray:
+        return cosine_similarity(self.X[i:i + 1], self.X).ravel()
+
     def recommend(self, query: str, n: int = 10, types=DEFAULT_TYPES,
                   exclude_franchise: bool = True, one_per_franchise: bool = True,
-                  min_members: int = 3000, popularity_weight: float = 0.1) -> pd.DataFrame:
+                  min_members: int = 3000, popularity_weight: float = 0.1,**sim_kwargs) -> pd.DataFrame:
         matches = self.find(query)
         if not matches:
             raise ValueError(f"No anime found for {query!r}")
         i = matches[0]
-        sims = cosine_similarity(self.X[i:i + 1], self.X).ravel()
+        sims = self._similarity(i,**sim_kwargs)
 
         # who may be recommended
         if types:
