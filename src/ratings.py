@@ -1,4 +1,6 @@
 """Load user ratings and build a sparse user x anime matrix."""
+import numpy as np
+from sklearn.preprocessing import normalize
 import pandas as pd
 from scipy.sparse import csr_matrix, load_npz, save_npz
 
@@ -30,3 +32,10 @@ def build_matrix(df, min_user_ratings=20, use_cache=True):
     )
     save_npz(CACHE, R)
     return R
+def item_vectors(R):
+    """Turn the users x anime matrix into L2-normalised anime vectors (anime x users)."""
+    R = R.copy()
+    counts = np.diff(R.indptr)                                   # ratings per user
+    means = np.asarray(R.sum(axis=1)).ravel() / np.maximum(counts, 1)
+    R.data -= np.repeat(means, counts).astype("float32")         # subtract each user's average
+    return normalize(R.T.tocsr())                                # one row per anime
