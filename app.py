@@ -6,7 +6,7 @@ from src.embeddings import build_embeddings
 from src.hybrid import HybridRecommender
 from src.ratings import build_matrix, item_vectors
 
-st.set_page_config(page_title="Anime Recommender", page_icon="🎌")
+st.set_page_config(page_title="Anime Recommender", page_icon="🎌",layout="wide")
 
 
 @st.cache_resource(show_spinner="Loading data and models (first run is slow)...")
@@ -29,6 +29,8 @@ alpha = st.slider("Hidden gems  ↔  Fan favourites", 0.3, 0.9, 0.5, 0.05,
                   help="Low = more weight on story similarity (niche picks). "
                        "High = more weight on what other fans liked (popular picks).")
 with st.sidebar:
+    pen = st.slider("Avoid very popular picks", 0.0, 1.0, 0.75, 0.25,
+                    help="0 = most accurate. Higher = fewer famous titles, more variety.")
     st.header("Options")
     n = st.slider("Number of results", 5, 20, 10)
     types = st.multiselect("Types", ["TV", "Movie", "ONA", "OVA", "Special", "Music"],
@@ -37,7 +39,7 @@ with st.sidebar:
 
 if query:
     res = rec.recommend(query, n=n, types=tuple(types), one_per_franchise=one_per,
-                        popularity_weight=0, alpha=alpha)
+                        popularity_weight=0, alpha=alpha, pop_penalty=pen)
     st.subheader(f"Because you picked: {query}")
     st.dataframe(
         res.rename(columns={"similarity": "Match score"}),

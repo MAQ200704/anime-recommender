@@ -22,12 +22,13 @@ class HybridRecommender(ContentRecommender):
         super().__init__(df, X_cf)
         self.E = E
         self._cache = {}
+        self._popz = _z(self._pop)      # popularity as a z-score
 
-    def _similarity(self, i, alpha=0.6):
+    def _similarity(self, i, alpha=0.6, pop_penalty=0.75):
         if i not in self._cache:
             if len(self._cache) > 200:
                 self._cache.clear()
             cf = cosine_similarity(self.X[i:i + 1], self.X).ravel()
             self._cache[i] = (_z(cf), _z(self.E @ self.E[i]))
         cf, em = self._cache[i]
-        return alpha * cf + (1 - alpha) * em
+        return alpha * cf + (1 - alpha) * em - pop_penalty * self._popz
