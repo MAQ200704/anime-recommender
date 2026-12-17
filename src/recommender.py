@@ -44,7 +44,7 @@ class ContentRecommender:
         return self.df.index[mask].tolist()
 
     def recommend(self, query: str, n: int = 10, types=DEFAULT_TYPES,
-                  exclude_franchise: bool = True) -> pd.DataFrame:
+                  exclude_franchise: bool = True, min_members: int=3000) -> pd.DataFrame:
         matches = self.find(query)
         if not matches:
             raise ValueError(f"No anime found for {query!r}")
@@ -56,6 +56,7 @@ class ContentRecommender:
             keep = self.df["Type"].isin(types).to_numpy(copy=True)
         else:
             keep = np.ones(len(sims), dtype=bool)
+        keep=keep&(self.df["Members"].to_numpy()>=min_members)
         if exclude_franchise:
             q = [t for t in self._titles[i] if t]
             same = np.array([any(_same_franchise(a, b) for a in q for b in t)
