@@ -9,4 +9,6 @@ ipykernel
 
 streamlit
 
-kaggle
+Kaggle
+
+sentence-transformers
