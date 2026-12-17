@@ -1,0 +1,52 @@
+"""Hold-out evaluation: hide some liked anime and see if a model brings them back."""
+import numpy as np
+import pandas as pd
+
+
+def make_split(R, n_test=1000, like=8, min_liked=8, n_hold=3, max_seeds=20, seed=42):
+    rng = np.random.default_rng(seed)
+    cases = []
+    for u in rng.permutation(R.shape[0]):
+        s, e = R.indptr[u], R.indptr[u + 1]
+        items, vals = R.indices[s:e], R.data[s:e]
+        liked = items[vals >= like]
+        if len(liked) < min_liked:
+            continue
+        liked = rng.permutation(liked)
+        cases.append((u, liked[n_hold:n_hold + max_seeds], liked[:n_hold], items))
+        if len(cases) == n_test:
+            break
+    return cases
+
+
+def scores(X, seeds):
+    """Sum of cosine similarities between every anime and the seed anime."""
+    p = np.asarray(X[seeds].sum(axis=0)).ravel()
+    return np.asarray(X @ p).ravel()
+
+
+def recall_at(s, seen, hold, ks=(10, 50)):
+    s = s.astype(float).copy()
+    s[seen] = -np.inf
+    top = np.argpartition(-s, max(ks))[:max(ks)]
+    top = top[np.argsort(-s[top])]
+    return [np.isin(top[:k], hold).sum() / len(hold) for k in ks]
+
+
+def run(cases, X_cf, E, X_tf, pop, alphas=(0.3, 0.5, 0.7)):
+    res = {}
+
+    def add(name, s, seen, hold):
+        res.setdefault(name, []).append(recall_at(s, seen, hold))
+
+    for _, seeds, hold, items in cases:
+        seen = np.setdiff1d(items, hold)
+        cf, em, tf = scores(X_cf, seeds), scores(E, seeds), scores(X_tf, seeds)
+        add("popularity", pop, seen, hold)
+        add("tfidf", tf, seen, hold)
+        add("embeddings", em, seen, hold)
+        add("cf", cf, seen, hold)
+        for a in alphas:
+            add(f"hybrid a={a}", a * cf + (1 - a) * em, seen, hold)
+    return pd.DataFrame({k: np.mean(v, axis=0) for k, v in res.items()},
+                        index=["recall@10", "recall@50"]).T
