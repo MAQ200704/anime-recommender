@@ -25,19 +25,26 @@ def scores(X, seeds):
     return np.asarray(X @ p).ravel()
 
 
-def recall_at(s, seen, hold, ks=(10, 50)):
+def z(s):
+    """Standardise scores (mean 0, std 1) so models can be blended fairly."""
+    s = s.astype(float)
+    return (s - s.mean()) / (s.std() + 1e-9)
+
+
+def recall_at(s, seen, hold, pop, ks=(10, 50)):
     s = s.astype(float).copy()
     s[seen] = -np.inf
     top = np.argpartition(-s, max(ks))[:max(ks)]
     top = top[np.argsort(-s[top])]
-    return [np.isin(top[:k], hold).sum() / len(hold) for k in ks]
+    rec = [np.isin(top[:k], hold).sum() / len(hold) for k in ks]
+    return rec + [np.median(pop[top[:10]])]
 
 
-def run(cases, X_cf, E, X_tf, pop, alphas=(0.3, 0.5, 0.7)):
+def run(cases, X_cf, E, X_tf, pop, alphas=(0.5, 0.6, 0.7, 0.8, 0.9)):
     res = {}
 
     def add(name, s, seen, hold):
-        res.setdefault(name, []).append(recall_at(s, seen, hold))
+        res.setdefault(name, []).append(recall_at(s, seen, hold, pop))
 
     for _, seeds, hold, items in cases:
         seen = np.setdiff1d(items, hold)
@@ -47,6 +54,6 @@ def run(cases, X_cf, E, X_tf, pop, alphas=(0.3, 0.5, 0.7)):
         add("embeddings", em, seen, hold)
         add("cf", cf, seen, hold)
         for a in alphas:
-            add(f"hybrid a={a}", a * cf + (1 - a) * em, seen, hold)
+            add(f"hybrid a={a}", a * z(cf) + (1 - a) * z(em), seen, hold)
     return pd.DataFrame({k: np.mean(v, axis=0) for k, v in res.items()},
-                        index=["recall@10", "recall@50"]).T
+                        index=["recall@10", "recall@50", "median_ratings_top10"]).T
