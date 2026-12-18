@@ -1,4 +1,5 @@
 """Load user ratings and build a sparse user x anime matrix."""
+from sklearn.decomposition import TruncatedSVD
 import numpy as np
 from sklearn.preprocessing import normalize
 import pandas as pd
@@ -39,3 +40,23 @@ def item_vectors(R):
     means = np.asarray(R.sum(axis=1)).ravel() / np.maximum(counts, 1)
     R.data -= np.repeat(means, counts).astype("float32")         # subtract each user's average
     return normalize(R.T.tocsr())                                # one row per anime
+
+def item_svd(X, k=128, seed=0):
+    """Compress item vectors (anime x users) to k dense dimensions."""
+    Z = TruncatedSVD(k, random_state=seed).fit_transform(X)
+    return normalize(Z).astype("float32")
+
+def item_neighbors(X, k=300, chunk=500):
+    """Top-k most similar anime (by CF) for every anime, as a sparse matrix."""
+    n = X.shape[0]
+    Xt = X.T.tocsr()
+    rows, cols, vals = [], [], []
+    for s in range(0, n, chunk):
+        B = (X[s:s + chunk] @ Xt).toarray()                  # chunk x n similarities
+        B[np.arange(B.shape[0]), np.arange(s, s + B.shape[0])] = -1   # ignore itself
+        top = np.argpartition(-B, k, axis=1)[:, :k]
+        rows.append(np.repeat(np.arange(s, s + B.shape[0]), k))
+        cols.append(top.ravel())
+        vals.append(np.take_along_axis(B, top, axis=1).ravel())
+    return csr_matrix((np.concatenate(vals), (np.concatenate(rows), np.concatenate(cols))),
+                      shape=(n, n))

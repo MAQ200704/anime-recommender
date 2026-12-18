@@ -24,16 +24,21 @@ Hold-out test: for 1,000 users, hide 3 anime they rated ≥ 8, use up to 20 othe
 |---|---|---|---|
 | Most popular (baseline) | 0.100 | 0.251 | 119,546 |
 | TF-IDF | 0.069 | 0.147 | 7,480 |
-| Embeddings | 0.005 | 0.029 | 7,699 |
-| Collaborative filtering | **0.165** | **0.329** | 66,063 |
-| Hybrid (α = 0.5) | 0.150 | 0.312 | 57,245 |
-| Hybrid (α = 0.5) + popularity penalty 0.75 | 0.120 | 0.255 | 37,061 |
-| Hybrid (α = 0.5) + popularity penalty 1.0 | 0.107 | 0.217 | 29,338 |
+| Sentence embeddings | 0.005 | 0.029 | 7,699 |
+| Collaborative filtering (full) | **0.165** | **0.329** | 66,063 |
+| CF, top-300 neighbours (deployed) | 0.149 | 0.308 | 71,921 |
+| Hybrid, α = 0.5 | 0.147 | 0.306 | 66,627 |
+| Hybrid + popularity penalty 1.0 | 0.136 | 0.279 | 52,072 |
+| Hybrid + popularity penalty 1.5 (app default) | 0.127 | 0.254 | 44,346 |
+| Hybrid + popularity penalty 2.0 | 0.110 | 0.209 | 35,608 |
 
-**Takeaways (honest version)**
+The hybrid rows use the deployed (top-300 neighbours) CF model.
+
+**Takeaways**
 - CF is the most accurate model. The hybrid does **not** beat it on accuracy.
-- The hybrid and the penalty trade some accuracy for variety: less mainstream picks and coverage of titles CF has little data on. The app exposes both as sliders.
-- Content-only models are very niche but poor at predicting what people actually watch.
+- The hybrid and the popularity penalty trade some accuracy for variety: less mainstream picks and coverage of titles CF has little data on. The app exposes both as sliders.
+- Content-only models (TF-IDF, embeddings) are very niche but poor at predicting what people actually watch.
+- The deployed app keeps only each anime's top-300 CF neighbours (~20 MB) instead of the full model, losing about 0.015 recall. A low-rank SVD compression was tested and rejected (recall roughly halved).
 
 ## Limitations
 
@@ -56,7 +61,7 @@ Cleaning: 1,348 adult titles (genre *Hentai* or rating *Rx*) are removed from bo
 ```bash
 python -m venv .venv
 .venv\Scripts\activate          # Windows PowerShell (macOS/Linux: source .venv/bin/activate)
-pip install -r requirements.txt
+pip install -r requirements-dev.txt     #The app itself only needs requirements.txt and the small demo/ folder
 streamlit run app.py
 ```
 
