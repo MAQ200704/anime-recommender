@@ -32,21 +32,38 @@ st.caption("Hybrid model: what similar users liked (collaborative filtering) "
 
 query = st.selectbox("Pick an anime (type to search)", titles, index=None,
                      placeholder="e.g. Mushishi")
-alpha = st.slider("Hidden gems  ↔  Fan favourites", 0.3, 0.9, 0.5, 0.05,
-                  help="Low = more weight on story similarity (niche picks). "
-                       "High = more weight on what other fans liked (popular picks).")
+
+gems = st.slider("Fan favourites  ↔  Hidden gems", 0.0, 1.0, 0.7, 0.05,
+                 help="Left: popular, most accurate picks. "
+                      "Right: more niche, story-driven picks.")
+alpha = 0.9 - 0.6 * gems      # weight of collaborative filtering
+pen = 2.0 * gems              # penalty on very popular titles
+
+with st.expander("Advanced"):
+    manual = st.checkbox("Set the two values manually (overrides the slider above)")
+    a_man = st.slider("Weight of fan ratings vs. story similarity", 0.3, 0.9, 0.5, 0.05,
+                      disabled=not manual,
+                      help="Low = more weight on story similarity. High = more on what fans liked.")
+    p_man = st.slider("Penalty for very popular titles", 0.0, 2.0, 1.5, 0.25,
+                      disabled=not manual,
+                      help="0 = most accurate. Higher = fewer famous titles, more variety.")
+    if manual:
+        alpha, pen = a_man, p_man
+    st.caption(f"Currently using: fan-rating weight = {alpha:.2f}, popularity penalty = {pen:.2f}")
+
 with st.sidebar:
     st.header("Options")
     n = st.slider("Number of results", 5, 20, 10)
     types = st.multiselect("Types", ["TV", "Movie", "ONA", "OVA", "Special", "Music"],
                            default=["TV", "Movie", "ONA"])
     one_per = st.checkbox("One title per franchise", value=True)
-    pen = st.slider("Avoid very popular picks", 0.0, 2.5, 1.5, 0.25,
-                    help="0 = most accurate. Higher = fewer famous titles, more variety.")
+    min_score = st.slider("Minimum MAL score", 0.0, 8.0, 6.0, 0.5,
+                          help="Hides low-rated titles. Titles without a score are kept.")
 
 if query:
     res = rec.recommend(query, n=n, types=tuple(types), one_per_franchise=one_per,
-                        popularity_weight=0, alpha=alpha, pop_penalty=pen)
+                        min_score=min_score, popularity_weight=0,
+                        alpha=alpha, pop_penalty=pen)
     st.subheader(f"Because you picked: {query}")
     st.dataframe(
         res.rename(columns={"similarity": "Match score"}),

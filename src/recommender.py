@@ -53,7 +53,7 @@ class ContentRecommender:
 
     def recommend(self, query: str, n: int = 10, types=DEFAULT_TYPES,
                   exclude_franchise: bool = True, one_per_franchise: bool = True,
-                  min_members: int = 3000, popularity_weight: float = 0.1,**sim_kwargs) -> pd.DataFrame:
+                  min_members: int = 3000, min_score: float=0.0, popularity_weight: float = 0.1,**sim_kwargs) -> pd.DataFrame:
         matches = self.find(query)
         if not matches:
             raise ValueError(f"No anime found for {query!r}")
@@ -66,6 +66,9 @@ class ContentRecommender:
         else:
             keep = np.ones(len(sims), dtype=bool)
         keep = keep & (self.df["Members"].to_numpy() >= min_members)
+        if min_score:
+            sc = self.df["Score"].to_numpy(dtype=float)
+            keep = keep & (np.isnan(sc) | (sc >= min_score))
         if exclude_franchise:
             keep = keep & ~np.array([self._related(i, j) for j in range(len(sims))])
         keep[i] = False
