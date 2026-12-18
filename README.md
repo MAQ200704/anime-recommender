@@ -8,7 +8,7 @@ A hybrid anime recommender built on the MyAnimeList data. Pick an anime and get 
 
 ## Using the app
 
-1. Pick an anime (type to search).
+1. Pick an anime (1 to 5). Results are the titles that fit your picks best on average.
 2. Move the **Fan Favourites <-> Hidden gems** slider.
 3. Use the sidebar to filter by type , hide other seasons of same franchise , and set a minimum MAL Score.
 
@@ -91,6 +91,5 @@ notebooks/          exploration and experiments
 
 ## Ideas for next steps
 
-- Recommend from several liked anime (a user profile) instead of one.
 - Matrix factorisation (e.g. ALS) as a stronger CF model.
 - Better franchise grouping from the "related anime" data.
