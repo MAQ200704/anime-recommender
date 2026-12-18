@@ -30,7 +30,7 @@ st.title("🎌 Anime Recommender")
 st.caption("Hybrid model: what similar users liked (collaborative filtering) "
            "blended with what the story is about (sentence embeddings).")
 
-query = st.selectbox("Pick an anime (type to search)", titles, index=None,
+queries = st.multiselect("Pick anime you like (1 to 5)", titles, max_selections=5,
                      placeholder="e.g. Mushishi")
 
 gems = st.slider("Fan favourites  ↔  Hidden gems", 0.0, 1.0, 0.7, 0.05,
@@ -60,11 +60,11 @@ with st.sidebar:
     min_score = st.slider("Minimum MAL score", 0.0, 8.0, 6.0, 0.5,
                           help="Hides low-rated titles. Titles without a score are kept.")
 
-if query:
-    res = rec.recommend(query, n=n, types=tuple(types), one_per_franchise=one_per,
-                        min_score=min_score, popularity_weight=0,
-                        alpha=alpha, pop_penalty=pen)
-    st.subheader(f"Because you picked: {query}")
+if queries:
+    res = rec.recommend_many(queries, n=n, types=tuple(types),
+                             one_per_franchise=one_per, min_score=min_score,
+                             alpha=alpha, pop_penalty=pen)
+    st.subheader("Because you picked: " + ", ".join(queries))
     st.dataframe(
         res.rename(columns={"similarity": "Match score"}),
         hide_index=True,
