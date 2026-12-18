@@ -4,6 +4,14 @@ A hybrid anime recommender built on the MyAnimeList data. Pick an anime and get 
 
 ![App screenshot](docs/app.png)
 
+**[Live demo →](https://anime-recommender-3laahwnr86ycrsxyehszna.streamlit.app/)**
+
+## Using the app
+
+1. Pick an anime (type to search).
+2. Move the **Fan Favourites <-> Hidden gems** slider.
+3. Use the sidebar to filter by type , hide other seasons of same franchise , and set a minimum MAL Score.
+
 ## How it works
 
 Three signals, compared and then blended:
