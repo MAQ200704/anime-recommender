@@ -1,6 +1,6 @@
 # 🎌 Anime Recommender
 
-A hybrid anime recommender built on the MyAnimeList data. Pick an anime and get similar ones, with a slider that moves between **hidden gems** and **fan favourites**.
+A hybrid anime recommender built on the MyAnimeList data. Pick your favourite anime's and get similar ones, with a slider that moves between **hidden gems** and **fan favourites**.
 
 ![App screenshot](docs/app.png)
 
